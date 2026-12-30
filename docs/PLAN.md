@@ -1,37 +1,245 @@
 # Pasos generales del proyecto
 
-Parte 1: Planificación
+Aplicación de Gestión de Proyectos MVP (Kanban Studio).
+Frontend Next.js 16 + React 19, backend Python FastAPI, base de datos SQLite local, todo empaquetado en Docker. Gestor de paquetes Python: uv. Modelo de IA: `openai/gpt-oss-120b:free` vía OpenRouter.
 
-Enriquece este documento para planificar cada una de estas partes en detalle, con subpasos enumerados en una lista de verificación que el agente deberá marcar, e incluyendo pruebas y criterios de éxito para cada uno. Crea también un archivo AGENTS.md dentro del directorio frontend que describa el código existente. Asegúrate de que el usuario revise y apruebe el plan.
+## Requisito transversal de pruebas
 
-Parte 2: Estructura
+- [x] Toda funcionalidad implementada debe cumplir un mínimo del **80% de cobertura en pruebas unitarias y de integración** (backend y frontend).
+- [x] Ninguna parte se da por completada sin pruebas que respalden sus criterios de éxito.
 
-Configura la infraestructura de Docker, el backend en backend/ con FastAPI y escribe los scripts de inicio y parada en el directorio scripts/. Esto debería servir un ejemplo de HTML estático para confirmar que un ejemplo de "hola mundo" funciona correctamente en local y también realizar una llamada a la API.
+---
 
-Parte 3: Integración del frontend
+## Parte 1: Planificación
 
-Actualiza el código para que el frontend se compile y sirva de forma estática, de modo que la aplicación muestre el tablero Kanban de demostración en /. Realice pruebas unitarias y de integración exhaustivas.
+Estado: **completado**.
 
-Parte 4: Añadir una experiencia de inicio de sesión simulada
+- [x] Revisar el proyecto y el estado actual del código (frontend existente, directorios `backend/`, `docs/`, `scripts/`).
+- [x] Crear `frontend/AGENTS.md` describiendo el código existente (componentes, lógica, pruebas).
+- [x] Enriquece este documento (`docs/PLAN.md`) con subpasos enumerados en listas de verificación, pruebas y criterios de éxito por parte.
+- [x] El usuario revisa y aprueba el plan.
 
-Actualiza la aplicación para que, al acceder a / por primera vez, se requiera iniciar sesión con credenciales ficticias ("usuario", "contraseña") para ver el tablero Kanban y poder cerrar sesión. Realiza pruebas exhaustivas.
+**Criterios de éxito (Parte 1):**
+- `frontend/AGENTS.md` describe la estructura, componentes, estado y pruebas del frontend actual.
+- `docs/PLAN.md` contains, para cada parte, subpasos con checklist, pruebas y criterios de éxito verificables.
+- El usuario dio su aprobación explícita al plan antes de continuar.
 
-Parte 5: Modelado de la base de datos
+---
 
-Propón un esquema de base de datos para el tablero Kanban y guárdalo en formato JSON. Documenta el enfoque de la base de datos en la carpeta docs/ y obtén la aprobación del usuario.
+## Parte 2: Estructura
 
-Parte 6: Backend
+Configurar la infraestructura de Docker, el backend en `backend/` con FastAPI y los scripts de inicio y parada en `scripts/`. Debe servir un ejemplo de HTML estático para confirmar que un "hola mundo" funciona en local y realizar una llamada a la API.
 
-Añade rutas API para que el backend pueda leer y modificar el tablero Kanban de un usuario determinado; realiza pruebas exhaustivas con pruebas unitarias del backend. Si la base de datos no existe, se debe crear.
+### Infraestructura Docker
+- [x] Crear `Dockerfile` (multistage) en la raíz que empaquete backend FastAPI.
+- [x] Crear `docker-compose.yml` para levantar el servicio.
+- [x] Configurar `uv` como gestor de paquetes Python en el contenedor.
+- [x] Exponer el puerto del servicio y montar volúmenes locales.
 
-Parte 7: Frontend + Backend
+### Backend FastAPI (`backend/`)
+- [x] Crear la aplicación FastAPI (`main.py`) con un endpoint raíz que sirva HTML estático de ejemplo.
+- [x] Añadir un endpoint mínimo de API (`/api/ping`) para confirmar conectividad backend.
+- [x] Configurar el servidor con `uv` (dependencias en `pyproject.toml`).
 
-Haz que el frontend utilice la API del backend para que la aplicación funcione como un tablero Kanban persistente. Realiza pruebas exhaustivas.
+### Scripts de inicio y parada (`scripts/`)
+- [x] Crear `start.sh` y `stop.sh` (y equivalentes `.ps1` para Windows).
+- [x] Soporte para Mac, PC y Linux.
+- [x] Los scripts inician y detienen el contenedor/servicio correctamente.
 
-Parte 8: Conectividad con IA
+### Pruebas
+- [x] Prueba de humo: el backend responde en `/` con HTML "hola mundo".
+- [x] Prueba de humo: la llamada a `/api/ping` responde `200` con contenido válido.
+- [x] Prueba de integración: levantar el stack con Docker y validar que el servicio queda accesible.
+- [x] Cobertura de pruebas unitarias del backend al 100% (superando el requisito de ≥ 80%).
 
-Permite que el backend realice una llamada a la IA mediante OpenRouter. Prueba la conectividad con una prueba simple de "2+2" y asegúrate de que la llamada a la IA funcione correctamente.
+**Criterios de éxito (Parte 2):**
+- `docker compose up` deja el servicio accesible en local.
+- `GET /` devuelve HTML estático de ejemplo (el "hola mundo").
+- `GET /api/ping` responde `200`.
+- `scripts/start` y `scripts/stop` funcionan en las plataformas objetivo.
+- Cobertura de pruebas backend = 100% (≥ 80%).
 
-Parte 9: Ahora, amplía la llamada al backend para que siempre llame a la IA con el JSON del tablero Kanban, además de la pregunta del usuario (y el historial de la conversación). La IA debe responder con Salidas Estructuradas que incluyan la respuesta al usuario y, opcionalmente, una actualización del Kanban. Realiza pruebas exhaustivas.
+---
 
-Parte 10: Ahora, añade un atractivo widget lateral a la interfaz de usuario que admita el chat completo con la IA y permita que el LLM (según lo determine) actualice el Kanban en función de sus Salidas Estructuradas. Si la IA actualiza el Kanban, la interfaz de usuario se actualizará automáticamente.
+## Parte 3: Integración del frontend
+
+Actualizar el código para que el frontend se compile y sirva de forma estática, de modo que la aplicación muestre el tablero Kanban de demostración en `/`. Pruebas unitarias y de integración exhaustivas.
+
+### Tareas
+- [ ] Compilar el frontend Next.js a estáticos (`next build`) y servirlos desde FastAPI en `/`.
+- [ ] Asegurar que `/` muestre el tablero Kanban de demostración (5 columnas, 8 tarjetas).
+- [ ] Mantener la funcionalidad actual (drag & drop, renombrado de columnas, alta/baja de tarjetas).
+- [ ] Adaptar rutas/asset paths para el servido estático.
+
+### Pruebas
+- [ ] Pruebas unitarias de la lógica del tablero (`src/lib/kanban.test.ts`).
+- [ ] Pruebas de componentes (Vitest) para el tablero, columnas y formularios.
+- [ ] Pruebas de integración: servir la app compilada y validar el render del tablero.
+- [ ] Pruebas E2E (Playwright): carga de `/`, agregar tarjeta, mover tarjeta.
+
+**Criterios de éxito (Parte 3):**
+- `/` sirve el tablero Kanban completo servido estáticamente por el backend.
+- Todas las pruebas unitarias, de integración y E2E del frontend pasan.
+- Cobertura combinada (unitaria + integración) ≥ 80%.
+- Ninguna funcionalidad existente del frontend se rompe.
+
+---
+
+## Parte 4: Añadir una experiencia de inicio de sesión simulada
+
+Actualizar la aplicación para que, al acceder a `/` por primera vez, se requiera iniciar sesión con credenciales ficticias ("usuario", "contraseña") para ver el tablero Kanban y poder cerrar sesión. Pruebas exhaustivas.
+
+### Tareas
+- [ ] Implementar pantalla de login con los campos usuario y contraseña.
+- [ ] Validar las credenciales ficticias `usuario` / `contraseña`.
+- [ ] Al iniciar sesión correctamente, mostrar el tablero Kanban.
+- [ ] Añadir control de cierre de sesión que vuelva al login.
+- [ ] Persistir la sesión de forma simple (por ejemplo cookie/localStorage) para el MVP.
+- [ ] Redirigir a `/` sin sesión al login.
+
+### Pruebas
+- [ ] Prueba de integración: acceder a `/` sin sesión redirige/requiere login.
+- [ ] Prueba de integración: login con credenciales correctas muestra el tablero.
+- [ ] Prueba de integración: login con credenciales incorrectas rechaza el acceso.
+- [ ] Prueba E2E: flujo completo login → tablero → logout → login.
+
+**Criterios de éxito (Parte 4):**
+- No se puede ver el tablero sin autenticarse.
+- Solo las credenciales `usuario`/`contraseña` permiten el acceso.
+- El cierre de sesión vuelve al login y bloquea el tablero.
+- Cobertura ≥ 80% en las rutas/flujo de autenticación.
+
+---
+
+## Parte 5: Modelado de la base de datos
+
+Proponer un esquema de base de datos para el tablero Kanban y guardarlo en formato JSON. Documentar el enfoque en `docs/` y obtener la aprobación del usuario.
+
+### Tareas
+- [ ] Diseñar el esquema de BD para el tablero Kanban (tablas: usuarios, tableros/columnas, tarjetas).
+- [ ] Guardar el esquema en formato JSON (por ejemplo `docs/schema.json`).
+- [ ] Documentar el enfoque de la base de datos (SQLite local, creación si no existe, estructura) en `docs/`.
+- [ ] Presentar el esquema al usuario para su aprobación.
+
+### Pruebas
+- [ ] Prueba de esquema: el JSON es válido y refleja la estructura del tablero.
+- [ ] Prueba de integridad: el esquema soporta múltiples usuarios (aunque el MVP use uno).
+
+**Criterios de éxito (Parte 5):**
+- `docs/schema.json` existe y describe el esquema del tablero.
+- El enfoque de BD está documentado en `docs/`.
+- El usuario aprobó el esquema antes de la implementación (Parte 6).
+
+---
+
+## Parte 6: Backend
+
+Añadir rutas API para que el backend pueda leer y modificar el tablero Kanban de un usuario determinado. Pruebas exhaustivas con pruebas unitarias del backend. Si la base de datos no existe, se debe crear.
+
+### Tareas
+- [ ] Implementar la capa de acceso a datos con SQLite (crear BD y tablas si no existen).
+- [ ] Rutas API para leer el tablero de un usuario (por ejemplo `GET /api/board`).
+- [ ] Rutas API para modificar el tablero (crear/editar/mover/eliminar tarjetas, renombrar columnas).
+- [ ] Asociar el tablero al usuario autenticado.
+- [ ] Persistir los cambios en la BD SQLite.
+
+### Pruebas
+- [ ] Pruebas unitarias de la capa de datos (CRUD sobre tablero/tarjetas).
+- [ ] Pruebas unitarias de las rutas API (leer y modificar tablero).
+- [ ] Prueba de integración: la BD se crea automáticamente si no existe.
+- [ ] Prueba de integración: los cambios persisten tras reiniciar.
+
+**Criterios de éxito (Parte 6):**
+- El backend lee y modifica el tablero del usuario autenticado.
+- La BD se crea automáticamente si no existe.
+- Los cambios persisten entre reinicios.
+- Cobertura backend (unitaria + integración) ≥ 80%.
+
+---
+
+## Parte 7: Frontend + Backend
+
+Hacer que el frontend utilice la API del backend para que la aplicación funcione como un tablero Kanban persistente. Pruebas exhaustivas.
+
+### Tareas
+- [ ] Reemplazar el estado local del frontend por llamadas a la API del backend.
+- [ ] Cargar el tablero desde la API al iniciar sesión.
+- [ ] Persistir cada cambio (mover, crear, editar, eliminar, renombrar) vía la API.
+- [ ] Manejar estados de carga y error en las llamadas.
+
+### Pruebas
+- [ ] Pruebas de integración del frontend contra la API (mockeada o real).
+- [ ] Pruebas E2E: el tablero persiste los cambios tras recargar.
+- [ ] Pruebas unitarias de los hooks/servicios de API del frontend.
+
+**Criterios de éxito (Parte 7):**
+- El tablero carga y guarda desde/hacia el backend.
+- Los cambios persisten tras recargar la página.
+- Cobertura ≥ 80% en la integración frontend-backend.
+
+---
+
+## Parte 8: Conectividad con IA
+
+Permitir que el backend realice una llamada a la IA mediante OpenRouter. Probar la conectividad con una prueba simple de "2+2" y asegurarse de que la llamada funcione correctamente.
+
+### Tareas
+- [ ] Añadir el cliente de OpenRouter al backend.
+- [ ] Configurar `OPENROUTER_API_KEY` (en `.env` de la raíz) y el modelo `openai/gpt-oss-120b:free`.
+- [ ] Endpoint de prueba que llame a la IA con una pregunta simple.
+
+### Pruebas
+- [ ] Prueba de conectividad: llamada a la IA con "2+2" devuelve una respuesta correcta.
+- [ ] Prueba de integración del endpoint de IA.
+
+**Criterios de éxito (Parte 8):**
+- El backend puede llamar a OpenRouter.
+- La prueba "2+2" devuelve una respuesta correcta (respuesta válida del modelo).
+- Manejo adecuado de errores si la clave falta o la llamada falla.
+
+---
+
+## Parte 9: Ampliar la llamada al backend
+
+Ampliar la llamada para que siempre llame a la IA con el JSON del tablero Kanban, además de la pregunta del usuario (y el historial de la conversación). La IA debe responder con Salidas Estructuradas que incluyan la respuesta al usuario y, opcionalmente, una actualización del Kanban. Pruebas exhaustivas.
+
+### Tareas
+- [ ] Ampliar el contrato de llamada a la IA: tablero Kanban (JSON) + pregunta del usuario + historial de conversación.
+- [ ] Definir el formato de Salidas Estructuradas (respuesta al usuario + actualización opcional del Kanban).
+- [ ] Validar y deserializar la respuesta estructurada de la IA.
+- [ ] Aplicar la actualización del Kanban al tablero si la IA la incluye.
+
+### Pruebas
+- [ ] Pruebas unitarias del parseo/validación de Salidas Estructuradas.
+- [ ] Pruebas unitarias de la construcción del prompt (tablero + pregunta + historial).
+- [ ] Pruebas de integración con la IA (mockeada y real).
+
+**Criterios de éxito (Parte 9):**
+- El backend envía tablero + pregunta + historial en cada llamada.
+- La respuesta se parsea como Salidas Estructuradas válidas.
+- Si la IA propone cambios al tablero, se aplican correctamente.
+- Cobertura ≥ 80% en el flujo de IA.
+
+---
+
+## Parte 10: Widget lateral con IA
+
+Añadir un atractivo widget lateral a la interfaz de usuario que admita el chat completo con la IA y permita que el LLM (según lo determine) actualice el Kanban en función de sus Salidas Estructuradas. Si la IA actualiza el Kanban, la interfaz de usuario se actualizará automáticamente.
+
+### Tareas
+- [ ] Diseñar un widget lateral de chat con la IA (estética acorde al esquema de color del proyecto).
+- [ ] Enviar la pregunta del usuario + tablero + historial al backend.
+- [ ] Mostrar la respuesta del usuario en el chat.
+- [ ] Si la IA actualiza el Kanban, reflejar los cambios en el tablero en tiempo real (actualización automática de la UI).
+- [ ] Mantener el historial de la conversación en el widget.
+
+### Pruebas
+- [ ] Pruebas de integración del widget de chat (enviar mensaje, recibir respuesta).
+- [ ] Pruebas de integración: una actualización del Kanban de la IA se refleja en la UI.
+- [ ] Pruebas E2E del flujo completo chat → respuesta → actualización del tablero.
+
+**Criterios de éxito (Parte 10):**
+- El widget lateral permite un chat completo con la IA.
+- La respuesta del usuario se muestra en el chat.
+- Si la IA actualiza el Kanban, la UI se actualiza automáticamente.
+- Cobertura ≥ 80% en el flujo del widget.
