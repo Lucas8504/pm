@@ -122,19 +122,21 @@ Actualizar la aplicación para que, al acceder a `/` por primera vez, se requier
 
 Proponer un esquema de base de datos para el tablero Kanban y guardarlo en formato JSON. Documentar el enfoque en `docs/` y obtener la aprobación del usuario.
 
+Estado: **en curso** (pendiente aprobación del usuario).
+
 ### Tareas
-- [ ] Diseñar el esquema de BD para el tablero Kanban (tablas: usuarios, tableros/columnas, tarjetas).
-- [ ] Guardar el esquema en formato JSON (por ejemplo `docs/schema.json`).
-- [ ] Documentar el enfoque de la base de datos (SQLite local, creación si no existe, estructura) en `docs/`.
+- [x] Diseñar el esquema de BD para el tablero Kanban (tablas: `users`, `boards`, `board_columns`, `cards`).
+- [x] Guardar el esquema en formato JSON (`docs/schema.json`).
+- [x] Documentar el enfoque de la base de datos (SQLite local, creación si no existe, estructura) en `docs/DATABASE.md`.
 - [ ] Presentar el esquema al usuario para su aprobación.
 
 ### Pruebas
-- [ ] Prueba de esquema: el JSON es válido y refleja la estructura del tablero.
-- [ ] Prueba de integridad: el esquema soporta múltiples usuarios (aunque el MVP use uno).
+- [x] Prueba de esquema: el JSON es válido y refleja la estructura del tablero (`backend/test_schema.py`, 9 pruebas).
+- [x] Prueba de integridad: el esquema soporta múltiples usuarios (aunque el MVP use uno).
 
 **Criterios de éxito (Parte 5):**
 - `docs/schema.json` existe y describe el esquema del tablero.
-- El enfoque de BD está documentado en `docs/`.
+- El enfoque de BD está documentado en `docs/DATABASE.md`.
 - El usuario aprobó el esquema antes de la implementación (Parte 6).
 
 ---

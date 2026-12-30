@@ -1,0 +1,76 @@
+{
+  "name": "kanban-studio-db",
+  "engine": "SQLite",
+  "version": 1,
+  "description": "Esquema de base de datos para el tablero Kanban del MVP de Gestion de Proyectos",
+  "mvp_constraints": [
+    "Un solo usuario en el MVP (credenciales fijas), pero el esquema soporta multiples usuarios",
+    "Un tablero por usuario en el MVP, garantizado con UNIQUE en boards.user_id",
+    "Cinco columnas fijas por tablero, renombrables (no se agregan ni eliminan columnas en el MVP)"
+  ],
+  "tables": {
+    "users": {
+      "description": "Usuarios de la aplicacion. El MVP usa uno, el esquema soporta muchos.",
+      "columns": {
+        "id": { "type": "INTEGER", "primary_key": true, "autoincrement": true, "nullable": false },
+        "username": { "type": "TEXT", "nullable": false, "unique": true },
+        "password": { "type": "TEXT", "nullable": false, "note": "Texto plano solo para el MVP; aplicar hash en el futuro" },
+        "created_at": { "type": "TEXT", "nullable": false, "default": "CURRENT_TIMESTAMP" }
+      },
+      "indexes": [
+        { "name": "idx_users_username", "columns": ["username"], "unique": true }
+      ]
+    },
+    "boards": {
+      "description": "Tablero Kanban. Uno por usuario en el MVP (UNIQUE en user_id).",
+      "columns": {
+        "id": { "type": "INTEGER", "primary_key": true, "autoincrement": true, "nullable": false },
+        "user_id": { "type": "INTEGER", "nullable": false, "unique": true, "references": "users.id", "on_delete": "CASCADE" },
+        "name": { "type": "TEXT", "nullable": false, "default": "Mi Tablero" },
+        "created_at": { "type": "TEXT", "nullable": false, "default": "CURRENT_TIMESTAMP" }
+      },
+      "indexes": [
+        { "name": "idx_boards_user_id", "columns": ["user_id"], "unique": true }
+      ]
+    },
+    "board_columns": {
+      "description": "Columnas fijas del tablero, renombrables. Se siembran al crear el tablero.",
+      "columns": {
+        "id": { "type": "INTEGER", "primary_key": true, "autoincrement": true, "nullable": false },
+        "board_id": { "type": "INTEGER", "nullable": false, "references": "boards.id", "on_delete": "CASCADE" },
+        "title": { "type": "TEXT", "nullable": false },
+        "position": { "type": "INTEGER", "nullable": false }
+      },
+      "indexes": [
+        { "name": "idx_board_columns_board_id", "columns": ["board_id"] },
+        { "name": "idx_board_columns_board_position", "columns": ["board_id", "position"], "unique": true }
+      ]
+    },
+    "cards": {
+      "description": "Tarjetas del tablero. Su orden dentro de la columna lo define position.",
+      "columns": {
+        "id": { "type": "INTEGER", "primary_key": true, "autoincrement": true, "nullable": false },
+        "column_id": { "type": "INTEGER", "nullable": false, "references": "board_columns.id", "on_delete": "CASCADE" },
+        "title": { "type": "TEXT", "nullable": false },
+        "details": { "type": "TEXT", "nullable": false, "default": "" },
+        "position": { "type": "INTEGER", "nullable": false },
+        "created_at": { "type": "TEXT", "nullable": false, "default": "CURRENT_TIMESTAMP" },
+        "updated_at": { "type": "TEXT", "nullable": false, "default": "CURRENT_TIMESTAMP" }
+      },
+      "indexes": [
+        { "name": "idx_cards_column_id", "columns": ["column_id"] },
+        { "name": "idx_cards_column_position", "columns": ["column_id", "position"], "unique": true }
+      ]
+    }
+  },
+  "default_columns": [
+    { "title": "Backlog", "position": 0 },
+    { "title": "Discovery", "position": 1 },
+    { "title": "In Progress", "position": 2 },
+    { "title": "Review", "position": 3 },
+    { "title": "Done", "position": 4 }
+  ],
+  "migrations": [
+    { "version": 1, "description": "Esquema inicial: users, boards, board_columns, cards" }
+  ]
+}
