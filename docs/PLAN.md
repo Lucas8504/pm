@@ -122,13 +122,13 @@ Actualizar la aplicación para que, al acceder a `/` por primera vez, se requier
 
 Proponer un esquema de base de datos para el tablero Kanban y guardarlo en formato JSON. Documentar el enfoque en `docs/` y obtener la aprobación del usuario.
 
-Estado: **en curso** (pendiente aprobación del usuario).
+Estado: **completado** (esquema aprobado por el usuario).
 
 ### Tareas
 - [x] Diseñar el esquema de BD para el tablero Kanban (tablas: `users`, `boards`, `board_columns`, `cards`).
 - [x] Guardar el esquema en formato JSON (`docs/schema.json`).
 - [x] Documentar el enfoque de la base de datos (SQLite local, creación si no existe, estructura) en `docs/DATABASE.md`.
-- [ ] Presentar el esquema al usuario para su aprobación.
+- [x] Presentar el esquema al usuario para su aprobación.
 
 ### Pruebas
 - [x] Prueba de esquema: el JSON es válido y refleja la estructura del tablero (`backend/test_schema.py`, 9 pruebas).
@@ -145,24 +145,26 @@ Estado: **en curso** (pendiente aprobación del usuario).
 
 Añadir rutas API para que el backend pueda leer y modificar el tablero Kanban de un usuario determinado. Pruebas exhaustivas con pruebas unitarias del backend. Si la base de datos no existe, se debe crear.
 
+Estado: **completado**.
+
 ### Tareas
-- [ ] Implementar la capa de acceso a datos con SQLite (crear BD y tablas si no existen).
-- [ ] Rutas API para leer el tablero de un usuario (por ejemplo `GET /api/board`).
-- [ ] Rutas API para modificar el tablero (crear/editar/mover/eliminar tarjetas, renombrar columnas).
-- [ ] Asociar el tablero al usuario autenticado.
-- [ ] Persistir los cambios en la BD SQLite.
+- [x] Implementar la capa de acceso a datos con SQLite (`backend/database.py`, crea BD y tablas automáticamente).
+- [x] Rutas API para leer el tablero de un usuario (`GET /api/board`).
+- [x] Rutas API para modificar el tablero (`POST /api/cards`, `PATCH /api/cards/{id}`, `DELETE /api/cards/{id}`, `POST /api/cards/{id}/move`, `PATCH /api/columns/{id}`).
+- [x] Asociar el tablero al usuario autenticado.
+- [x] Persistir los cambios en la BD SQLite.
 
 ### Pruebas
-- [ ] Pruebas unitarias de la capa de datos (CRUD sobre tablero/tarjetas).
-- [ ] Pruebas unitarias de las rutas API (leer y modificar tablero).
-- [ ] Prueba de integración: la BD se crea automáticamente si no existe.
-- [ ] Prueba de integración: los cambios persisten tras reiniciar.
+- [x] Pruebas unitarias de la capa de datos (CRUD sobre tablero/tarjetas, `backend/test_database.py`, 17 pruebas).
+- [x] Pruebas unitarias de las rutas API (leer y modificar tablero, `backend/test_main.py`).
+- [x] Prueba de integración: la BD se crea automáticamente si no existe.
+- [x] Prueba de integración: los cambios persisten tras reiniciar.
 
 **Criterios de éxito (Parte 6):**
 - El backend lee y modifica el tablero del usuario autenticado.
 - La BD se crea automáticamente si no existe.
 - Los cambios persisten entre reinicios.
-- Cobertura backend (unitaria + integración) ≥ 80%.
+- Cobertura backend (database = 100%, main = 95%) superando ampliamente el 80% requerido.
 
 ---
 

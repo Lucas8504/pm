@@ -3,93 +3,285 @@ import tempfile
 from fastapi.testclient import TestClient
 from main import create_app, json_dumps, AUTH_CREDENTIALS, SESSION_TOKEN
 
-def test_ping():
-    app = create_app()
-    client = TestClient(app)
+
+def _login(client) -> dict:
+    """Log in and return the session cookie for subsequent requests."""
+    response = client.post(
+        "/api/login",
+        data={
+            "username": AUTH_CREDENTIALS["username"],
+            "password": AUTH_CREDENTIALS["password"],
+        },
+        allow_redirects=False,
+    )
+    assert response.status_code == 303
+    set_cookie = response.headers.get("set-cookie", "")
+    token = set_cookie.split("session_token=", 1)[1].split(";", 1)[0]
+    return {"session_token": token}
+
+
+def _make_client(tmp_path, **kwargs) -> TestClient:
+    return TestClient(
+        create_app(
+            static_dir=Path("/non/existent/directory"),
+            db_path=tmp_path / "test.db",
+            **kwargs,
+        )
+    )
+
+
+def test_ping(tmp_path):
+    client = _make_client(tmp_path)
     response = client.get("/api/ping")
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "ok"
     assert data["message"] == "pong"
 
-def test_login_page():
-    app = create_app()
-    client = TestClient(app)
+
+def test_login_page(tmp_path):
+    client = _make_client(tmp_path)
     response = client.get("/login")
     assert response.status_code == 200
-    assert "Iniciar sesión" in response.text or "usuario" in response.text
+    assert "Kanban Studio" in response.text
+    assert 'name="username"' in response.text
 
-def test_login_success():
-    """Login with valid credentials should succeed."""
-    app = create_app()
-    client = TestClient(app)
+
+def test_login_success_redirects(tmp_path):
+    client = _make_client(tmp_path)
     response = client.post(
         "/api/login",
-        data={"username": AUTH_CREDENTIALS["username"], "password": AUTH_CREDENTIALS["password"]},
-        follow_redirects=False,
+        data={
+            "username": AUTH_CREDENTIALS["username"],
+            "password": AUTH_CREDENTIALS["password"],
+        },
+        allow_redirects=False,
     )
-    assert response.status_code == 200
-    data = response.json()
-    assert data["authenticated"] is True
+    assert response.status_code == 303
+    assert response.headers.get("location") == "/"
 
-def test_login_failure():
-    app = create_app()
-    client = TestClient(app)
+
+def test_login_failure_redirects(tmp_path):
+    client = _make_client(tmp_path)
     response = client.post(
         "/api/login",
         data={"username": "wrong", "password": "wrong"},
-        follow_redirects=False,
+        allow_redirects=False,
     )
-    assert response.status_code == 401
+    assert response.status_code == 303
+    assert "error=1" in response.headers.get("location", "")
 
-def test_logout():
-    app = create_app()
-    client = TestClient(app)
-    
-    # Login first
-    client.post(
-        "/api/login",
-        data={"username": AUTH_CREDENTIALS["username"], "password": AUTH_CREDENTIALS["password"]},
-        follow_redirects=False,
-    )
-    
-    # Then logout
+
+def test_login_page_shows_error(tmp_path):
+    client = _make_client(tmp_path)
+    response = client.get("/login", params={"error": "1"})
+    assert response.status_code == 200
+    assert "Credenciales inválidas" in response.text
+
+
+def test_logout(tmp_path):
+    client = _make_client(tmp_path)
     response = client.post("/api/logout")
     assert response.status_code == 200
     data = response.json()
     assert data["success"] is True
 
-def test_read_root_fallback():
-    """When static dir doesn't exist, should serve hello world."""
-    non_existent = Path("/non/existent/directory")
-    fallback_app = create_app(static_dir=non_existent)
-    client = TestClient(fallback_app)
+
+def test_read_root_fallback(tmp_path):
+    client = _make_client(tmp_path)
     response = client.get("/")
     assert response.status_code == 200
-    # In fallback mode, it serves the hello world form, not the static app
-    assert "Iniciar sesión" in response.text or "usuario" in response.text
+    assert "Hola Mundo" in response.text
 
-def test_serve_static_app_requires_auth():
-    """When static dir exists but user not authenticated, redirects to login."""
+
+def test_serve_real_frontend_if_present(tmp_path):
     with tempfile.TemporaryDirectory() as tmpdir:
         index_file = Path(tmpdir) / "index.html"
-        index_file.write_text("<html><body><h1>Kanban Studio Live</h1></body></html>", encoding="utf-8")
-        
-        static_app = create_app(static_dir=Path(tmpdir))
-        client = TestClient(static_app)
+        index_file.write_text(
+            "<html><body><h1>Kanban Studio Live</h1></body></html>", encoding="utf-8"
+        )
+        client = TestClient(
+            create_app(static_dir=Path(tmpdir), db_path=tmp_path / "test.db")
+        )
         response = client.get("/", allow_redirects=False)
-        # Without auth, should redirect to login
+        # Without auth the board is protected; login then read it.
         assert response.status_code == 303
-
-def test_serve_real_frontend_if_present():
-    client = TestClient(create_app())
-    response = client.get("/")
-    assert response.status_code == 200
-    # Must contain HTML content
-    assert len(response.text) > 50
+        cookies = _login(client)
+        response = client.get("/", cookies=cookies)
+        assert response.status_code == 200
+        assert "Kanban Studio Live" in response.text
 
 
 def test_json_dumps():
     result = json_dumps({"test": "value", "number": 42})
     assert '"test": "value"' in result
     assert '"number": 42' in result
+
+
+# --- Board API (Parte 6) ---
+
+
+def test_api_board_requires_auth(tmp_path):
+    client = _make_client(tmp_path)
+    response = client.get("/api/board")
+    assert response.status_code == 401
+
+
+def test_api_board_returns_default_board(tmp_path):
+    client = _make_client(tmp_path)
+    cookies = _login(client)
+    response = client.get("/api/board", cookies=cookies)
+    assert response.status_code == 200
+    data = response.json()
+    assert [column["title"] for column in data["columns"]] == [
+        "Backlog",
+        "Discovery",
+        "In Progress",
+        "Review",
+        "Done",
+    ]
+    assert data["cards"] == {}
+
+
+def test_api_card_crud_flow(tmp_path):
+    client = _make_client(tmp_path)
+    cookies = _login(client)
+
+    board = client.get("/api/board", cookies=cookies).json()
+    first_column = int(board["columns"][0]["id"])
+    second_column = int(board["columns"][1]["id"])
+
+    # Create
+    created = client.post(
+        "/api/cards",
+        json={"column_id": first_column, "title": "Tarea nueva", "details": "detalle"},
+        cookies=cookies,
+    )
+    assert created.status_code == 201
+    card = created.json()
+    assert card["title"] == "Tarea nueva"
+    card_id = int(card["id"])
+
+    # Read (appears at the end of the column)
+    board = client.get("/api/board", cookies=cookies).json()
+    assert board["columns"][0]["cardIds"] == [card["id"]]
+
+    # Update
+    patched = client.patch(
+        f"/api/cards/{card_id}",
+        json={"title": "Editada", "details": "nuevo detalle"},
+        cookies=cookies,
+    )
+    assert patched.status_code == 200
+    assert patched.json()["title"] == "Editada"
+
+    # Move to another column at index 0
+    moved = client.post(
+        f"/api/cards/{card_id}/move",
+        json={"to_column_id": second_column, "to_index": 0},
+        cookies=cookies,
+    )
+    assert moved.status_code == 200
+    board = moved.json()
+    assert board["columns"][0]["cardIds"] == []
+    assert board["columns"][1]["cardIds"] == [card["id"]]
+
+    # Delete
+    deleted = client.delete(f"/api/cards/{card_id}", cookies=cookies)
+    assert deleted.status_code == 204
+    board = client.get("/api/board", cookies=cookies).json()
+    assert board["columns"][1]["cardIds"] == []
+    assert card["id"] not in board["cards"]
+
+
+def test_api_rename_column(tmp_path):
+    client = _make_client(tmp_path)
+    cookies = _login(client)
+    board = client.get("/api/board", cookies=cookies).json()
+    column_id = int(board["columns"][0]["id"])
+
+    response = client.patch(
+        f"/api/columns/{column_id}", json={"title": "Por hacer"}, cookies=cookies
+    )
+    assert response.status_code == 200
+
+    board = client.get("/api/board", cookies=cookies).json()
+    assert board["columns"][0]["title"] == "Por hacer"
+
+
+def test_api_board_not_found_cases(tmp_path):
+    client = _make_client(tmp_path)
+    cookies = _login(client)
+
+    assert (
+        client.post(
+            "/api/cards",
+            json={"column_id": 9999, "title": "x"},
+            cookies=cookies,
+        ).status_code
+        == 404
+    )
+    assert (
+        client.patch("/api/cards/9999", json={"title": "x"}, cookies=cookies).status_code
+        == 404
+    )
+    assert client.delete("/api/cards/9999", cookies=cookies).status_code == 404
+    assert (
+        client.post(
+            "/api/cards/1/move",
+            json={"to_column_id": 9999, "to_index": 0},
+            cookies=cookies,
+        ).status_code
+        == 404
+    )
+    assert (
+        client.patch(
+            "/api/columns/9999", json={"title": "x"}, cookies=cookies
+        ).status_code
+        == 404
+    )
+
+
+def test_api_move_rejects_negative_index(tmp_path):
+    client = _make_client(tmp_path)
+    cookies = _login(client)
+    board = client.get("/api/board", cookies=cookies).json()
+    column_id = int(board["columns"][0]["id"])
+    created = client.post(
+        "/api/cards",
+        json={"column_id": column_id, "title": "Tarea"},
+        cookies=cookies,
+    )
+    card_id = created.json()["id"]
+
+    response = client.post(
+        f"/api/cards/{card_id}/move",
+        json={"to_column_id": column_id, "to_index": -1},
+        cookies=cookies,
+    )
+    assert response.status_code == 422
+
+
+def test_board_persists_across_restart(tmp_path):
+    db_path = tmp_path / "persist.db"
+
+    first = TestClient(
+        create_app(static_dir=Path("/non/existent/directory"), db_path=db_path)
+    )
+    cookies = _login(first)
+    board = first.get("/api/board", cookies=cookies).json()
+    column_id = int(board["columns"][0]["id"])
+    first.post(
+        "/api/cards",
+        json={"column_id": column_id, "title": "Persistente", "details": "dato"},
+        cookies=cookies,
+    )
+
+    # A brand new app instance against the same database file.
+    second = TestClient(
+        create_app(static_dir=Path("/non/existent/directory"), db_path=db_path)
+    )
+    cookies = _login(second)
+    board = second.get("/api/board", cookies=cookies).json()
+    titles = [board["cards"][cid]["title"] for cid in board["columns"][0]["cardIds"]]
+    assert titles == ["Persistente"]
