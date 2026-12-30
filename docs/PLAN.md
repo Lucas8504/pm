@@ -170,6 +170,10 @@ Estado: **completado**.
 
 ## Parte 7: Frontend + Backend
 
+Estado: **en curso** (se inicia cuando el login funciona y el API está disponible).
+
+### Tareas
+
 Hacer que el frontend utilice la API del backend para que la aplicación funcione como un tablero Kanban persistente. Pruebas exhaustivas.
 
 ### Tareas
