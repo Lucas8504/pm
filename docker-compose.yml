@@ -1,0 +1,9 @@
+services:
+  pm-backend:
+    build: .
+    image: pm-backend:latest
+    ports:
+      - "8000:8000"
+    environment:
+      - STATIC_DIR=/app/out
+    restart: unless-stopped
