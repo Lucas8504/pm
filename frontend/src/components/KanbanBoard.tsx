@@ -13,11 +13,13 @@ import {
 } from "@dnd-kit/core";
 import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
-import { createId, initialData, moveCard, type BoardData } from "@/lib/kanban";
+import { checkSession, createCard, deleteCard, moveCard, renameColumn } from "@/lib/api";
+import { type BoardData, type Card, createId } from "@/lib/kanban";
 
-export const KanbanBoard = () => {
-  const [board, setBoard] = useState<BoardData>(() => initialData);
+export function KanbanBoard() {
+  const [board, setBoard] = useState<BoardData | null>(null);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -25,71 +27,138 @@ export const KanbanBoard = () => {
     })
   );
 
-  const cardsById = useMemo(() => board.cards, [board.cards]);
+  const cardsById = useMemo(() => board?.cards ?? {}, [board]);
+  const activeCard = activeCardId ? cardsById[activeCardId] : null;
+
+  // Load board from backend on mount
+  useMemo(() => {
+    setIsLoading(true);
+    checkSession()
+      .then((ok) => {
+        if (!ok) window.location.href = "/login";
+        return import("@/lib/api").then((mod) => mod.fetchBoard());
+      })
+      .then((data) => {
+        setBoard(data);
+      })
+      .catch(() => {
+        // No session or error -> redirect to login
+        window.location.href = "/login";
+      })
+      .finally(() => setIsLoading(false));
+  }, []);
 
   const handleDragStart = (event: DragStartEvent) => {
     setActiveCardId(event.active.id as string);
   };
 
-  const handleDragEnd = (event: DragEndEvent) => {
+  const handleDragEnd = async (event: DragEndEvent) => {
     const { active, over } = event;
     setActiveCardId(null);
 
-    if (!over || active.id === over.id) {
+    if (!over || active.id === over.id || !board) {
       return;
     }
 
-    setBoard((prev) => ({
-      ...prev,
-      columns: moveCard(prev.columns, active.id as string, over.id as string),
-    }));
+    const fromColumn = board.columns.find((col) =>
+      col.cardIds.includes(active.id as string)
+    );
+    const toColumn = board.columns.find((col) => col.id === over.id);
+
+    if (!fromColumn) return;
+
+    const fromIndex = fromColumn.cardIds.indexOf(active.id as string);
+
+    let toIndex = 0;
+    if (toColumn) {
+      if (toColumn.id === fromColumn.id) {
+        // Reordering in same column
+        toIndex = toColumn.cardIds.indexOf(over.id as string);
+        if (toIndex <= fromIndex) toIndex += 1;
+      } else {
+        toIndex = 0;
+      }
+    } else {
+      toIndex = 0;
+    }
+
+    try {
+      const newBoard = await moveCard(
+        active.id as string,
+        toColumn?.id ?? fromColumn.id,
+        toIndex
+      );
+      setBoard(newBoard);
+    } catch (e) {
+      console.error("Failed to move card", e);
+    }
   };
 
-  const handleRenameColumn = (columnId: string, title: string) => {
-    setBoard((prev) => ({
-      ...prev,
-      columns: prev.columns.map((column) =>
-        column.id === columnId ? { ...column, title } : column
-      ),
-    }));
+  const handleRenameColumn = async (columnId: string, title: string) => {
+    if (!board) return;
+    try {
+      await renameColumn(columnId, title);
+      setBoard((prev) => ({
+        ...prev!,
+        columns: prev!.columns.map((col) =>
+          col.id === columnId ? { ...col, title } : col
+        ),
+      }));
+    } catch (e) {
+      console.error("Failed to rename column", e);
+    }
   };
 
-  const handleAddCard = (columnId: string, title: string, details: string) => {
-    const id = createId("card");
-    setBoard((prev) => ({
-      ...prev,
-      cards: {
-        ...prev.cards,
-        [id]: { id, title, details: details || "No details yet." },
-      },
-      columns: prev.columns.map((column) =>
-        column.id === columnId
-          ? { ...column, cardIds: [...column.cardIds, id] }
-          : column
-      ),
-    }));
+  const handleAddCard = async (columnId: string, title: string, details: string) => {
+    if (!board) return;
+    try {
+      const card = await createCard(columnId, title, details || "No details yet.");
+      setBoard((prev) => ({
+        ...prev!,
+        cards: {
+          ...prev!.cards,
+          [card.id]: card,
+        },
+        columns: prev!.columns.map((col) =>
+          col.id === columnId ? { ...col, cardIds: [...col.cardIds, card.id] } : col
+        ),
+      }));
+    } catch (e) {
+      console.error("Failed to add card", e);
+    }
   };
 
-  const handleDeleteCard = (columnId: string, cardId: string) => {
-    setBoard((prev) => {
-      return {
-        ...prev,
+  const handleDeleteCard = async (columnId: string, cardId: string) => {
+    if (!board) return;
+    try {
+      await deleteCard(cardId);
+      setBoard((prev) => ({
+        ...prev!,
         cards: Object.fromEntries(
-          Object.entries(prev.cards).filter(([id]) => id !== cardId)
+          Object.entries(prev!.cards).filter(([id]) => id !== cardId)
         ),
-        columns: prev.columns.map((column) =>
-          column.id === columnId
-            ? {
-                ...column,
-                cardIds: column.cardIds.filter((id) => id !== cardId),
-              }
-            : column
+        columns: prev!.columns.map((col) =>
+          col.id === columnId
+            ? { ...col, cardIds: col.cardIds.filter((id) => id !== cardId) }
+            : col
         ),
-      };
-    });
+      }));
+    } catch (e) {
+      console.error("Failed to delete card", e);
+    }
   };
 
-  const activeCard = activeCardId ? cardsById[activeCardId] : null;
+  if (isLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <p className="text-lg text-gray-600">Cargando tablero...</p>
+      </div>
+    );
+  }
+
+  if (!board) {
+    return null;
+  }
 
   return (
     <div className="relative overflow-hidden">
@@ -162,4 +231,4 @@ export const KanbanBoard = () => {
       </main>
     </div>
   );
-};
+}
