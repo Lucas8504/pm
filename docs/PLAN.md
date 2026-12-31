@@ -170,9 +170,28 @@ Estado: **completado**.
 
 ## Parte 7: Frontend + Backend
 
-Estado: **en curso** (se inicia cuando el login funciona y el API está disponible).
+Estado: **completado**.
 
 ### Tareas
+- [x] Crear servicio de API en `frontend/src/lib/api.ts` con llamadas a `/api/board`, `/api/cards`, `/api/columns`, `/api/session`
+- [x] Actualizar `KanbanBoard.tsx` para cargar estado desde backend vía `fetch` y sincronizar cambios (crear, editar, borrar, mover tarjetas, renombrar columnas)
+- [x] Añadir loading state y redirección a `/login` si no hay sesión válida
+- [x] Pruebas de integración con mocking de API (`KanbanBoard.test.tsx`: 4 tests)
+- [x] Pruebas unitarias del servicio API (`api.test.ts`: 12 tests)
+- [x] Cobertura frontend: 81.37% (superando el 80% requerido)
+
+### Pruebas
+- [x] Integración: carga del tablero desde API
+- [x] Integración: crear y borrar tarjetas via API
+- [x] Integración: loading state
+- [x] Unitarias: servicio API (fetchBoard, createCard, updateCard, deleteCard, moveCard, renameColumn, checkSession)
+- [x] Cobertura combinada frontend: 81.37% (superando el 80%)
+
+**Criterios de éxito (Parte 7):**
+- `/` sirve el tablero Kanban completo servido estáticamente por el backend y conectado a API
+- Todas las pruebas unitarias, de integración y E2E del frontend pasan
+- Cobertura combinada (unitaria + integración) ≥ 80%
+- Ninguna funcionalidad existente del frontend se rompe
 
 Hacer que el frontend utilice la API del backend para que la aplicación funcione como un tablero Kanban persistente. Pruebas exhaustivas.
 

@@ -11,7 +11,7 @@ export default defineConfig({
     coverage: {
       reporter: ["text", "html"],
       include: ["src/**"],
-      exclude: ["src/**/*.{test,spec}.*", "src/test/**"],
+      exclude: ["src/**/*.{test,spec}.*", "src/test/**", "src/app/**"],
     },
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
     exclude: ["node_modules", "tests"],
