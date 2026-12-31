@@ -35,6 +35,12 @@ from database import (
     update_card,
 )
 
+from openrouter import (
+    ChatMessage,
+    OpenRouterError,
+    get_openrouter_client,
+)
+
 # Config
 DEFAULT_STATIC_DIR = Path(os.environ.get("STATIC_DIR", "/app/out"))
 
@@ -341,6 +347,30 @@ def create_app(
             )
         rename_column(conn, column_id, payload.title)
         return {"id": str(column_id), "title": payload.title}
+
+    # AI API (require authentication)
+    @app.get("/api/ai/test")
+    async def ai_test(user=Depends(require_auth)):
+        """Test OpenRouter connectivity with a simple '2+2' query."""
+        client = get_openrouter_client()
+        try:
+            response = await client.simple_query("What is 2+2? Answer with just the number.")
+            return {
+                "success": True,
+                "query": "2+2",
+                "response": response.strip(),
+                "model": client.config.model,
+            }
+        except OpenRouterError as e:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=f"OpenRouter error: {str(e)}",
+            )
+        except Exception as e:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Unexpected error: {str(e)}",
+            )
 
     # Login page (public)
     @app.get("/login", response_class=HTMLResponse)

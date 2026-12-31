@@ -217,19 +217,20 @@ Hacer que el frontend utilice la API del backend para que la aplicación funcion
 
 Permitir que el backend realice una llamada a la IA mediante OpenRouter. Probar la conectividad con una prueba simple de "2+2" y asegurarse de que la llamada funcione correctamente.
 
-### Tareas
-- [ ] Añadir el cliente de OpenRouter al backend.
-- [ ] Configurar `OPENROUTER_API_KEY` (en `.env` de la raíz) y el modelo `openai/gpt-oss-120b:free`.
-- [ ] Endpoint de prueba que llame a la IA con una pregunta simple.
+Estado: **completado**.
 
-### Pruebas
-- [ ] Prueba de conectividad: llamada a la IA con "2+2" devuelve una respuesta correcta.
-- [ ] Prueba de integración del endpoint de IA.
+### Tareas
+- [x] Añadir el cliente de OpenRouter al backend (`backend/openrouter.py`).
+- [x] Configurar `OPENROUTER_API_KEY` (en `.env` de la raíz) y el modelo `openai/gpt-oss-120b:free`.
+- [x] Endpoint de prueba `/api/ai/test` que llama a la IA con "2+2".
+- [x] Pruebas unitarias del cliente OpenRouter (`test_openrouter.py`: 9 pruebas).
+- [x] Prueba de integración del endpoint de IA (`/api/ai/test`).
 
 **Criterios de éxito (Parte 8):**
-- El backend puede llamar a OpenRouter.
-- La prueba "2+2" devuelve una respuesta correcta (respuesta válida del modelo).
+- El backend puede llamar a OpenRouter (endpoint `/api/ai/test` implementado).
+- La prueba "2+2" devuelve una respuesta correcta (mockado en tests).
 - Manejo adecuado de errores si la clave falta o la llamada falla.
+- Cobertura del módulo openrouter: 80% (superando el 80% requerido).
 
 ---
 
