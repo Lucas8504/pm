@@ -19,13 +19,13 @@ class TestOpenRouterConfig:
     def test_default_config(self):
         config = OpenRouterConfig(OPENROUTER_API_KEY="test-key")
         assert config.api_key == "test-key"
-        assert config.model == "openai/gpt-oss-120b:free"
+        assert config.model == "particle-ai/particle-1:free"
         assert config.base_url == "https://openrouter.ai/api/v1"
         assert config.timeout == 30.0
 
     def test_custom_model(self):
         config = OpenRouterConfig(
-            OPENROUTER_API_KEY="test-key", model="openai/gpt-4"
+            OPENROUTER_API_KEY="test-key", OPENROUTER_MODEL="openai/gpt-4"
         )
         assert config.model == "openai/gpt-4"
 
@@ -41,7 +41,7 @@ class TestOpenRouterClient:
 
     def test_client_initialization(self, client):
         assert client.config.api_key == "test-key"
-        assert client.config.model == "openai/gpt-oss-120b:free"
+        assert client.config.model == "particle-ai/particle-1:free"
         assert client._client is None
 
     def test_chat_completion_error_no_client(self, client):

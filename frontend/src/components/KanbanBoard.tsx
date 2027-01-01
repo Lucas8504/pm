@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -14,6 +14,7 @@ import {
 import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
 import { AiChatWidget } from "@/components/AiChatWidget";
+import { LanguageSelector } from "@/components/LanguageSelector";
 import { checkSession, createCard, deleteCard, moveCard, renameColumn, aiChat, type AiChatResponse } from "@/lib/api";
 import { type BoardData, type Card, createId } from "@/lib/kanban";
 
@@ -35,22 +36,28 @@ export function KanbanBoard() {
   const cardsById = useMemo(() => board?.cards ?? {}, [board]);
   const activeCard = activeCardId ? cardsById[activeCardId] : null;
 
-  // Load board from backend on mount
-  useMemo(() => {
+  // Load board from backend on mount (client-side only)
+  useEffect(() => {
+    let mounted = true;
     setIsLoading(true);
     checkSession()
       .then((ok) => {
-        if (!ok) window.location.href = "/login";
+        if (!ok) {
+          if (typeof window !== "undefined") window.location.href = "/login";
+          return Promise.reject("Not authenticated");
+        }
         return import("@/lib/api").then((mod) => mod.fetchBoard());
       })
       .then((data) => {
-        setBoard(data);
+        if (mounted) setBoard(data);
       })
       .catch(() => {
-        // No session or error -> redirect to login
-        window.location.href = "/login";
+        if (typeof window !== "undefined") window.location.href = "/login";
       })
-      .finally(() => setIsLoading(false));
+      .finally(() => {
+        if (mounted) setIsLoading(false);
+      });
+    return () => { mounted = false; };
   }, []);
 
   const handleDragStart = (event: DragStartEvent) => {
@@ -195,6 +202,7 @@ export function KanbanBoard() {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-4">
+            <LanguageSelector />
             {board.columns.map((column) => (
               <div
                 key={column.id}

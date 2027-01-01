@@ -39,16 +39,23 @@ export function AiChatWidget({ onBoardUpdate }: { onBoardUpdate: (board: BoardDa
   const [isLoading, setIsLoading] = useState(false);
   const [history, setHistory] = useState<HistoryMessage[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const scrollToBottom = () => {
-    if (messagesEndRef.current && typeof messagesEndRef.current.scrollIntoView === "function") {
+    if (isMounted && messagesEndRef.current && typeof messagesEndRef.current.scrollIntoView === "function") {
       messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
     }
   };
 
   useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
+    if (isMounted) {
+      scrollToBottom();
+    }
+  }, [messages, isMounted]);
 
     const handleSend = async () => {
     if (!inputValue.trim() || isLoading) return;

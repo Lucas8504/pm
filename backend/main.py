@@ -420,13 +420,49 @@ def create_app(
 
     # Login page (public)
     @app.get("/login", response_class=HTMLResponse)
-    def login_page(error: Optional[str] = None):
+    def login_page(error: Optional[str] = None, lang: str = "es"):
+        # Normalize language
+        if lang not in ("es", "en"):
+            lang = "es"
+        
+        if lang == "en":
+            error_text = "Invalid credentials. Please try again."
+            title = "Sign in - Kanban Studio"
+            subtitle = "Sign in to view your board"
+            username_label = "Username"
+            password_label = "Password"
+            username_placeholder = "username"
+            password_placeholder = "password"
+            enter_text = "Sign in"
+            hint_text = 'MVP: username "usuario" / password "contraseña"'
+        else:
+            error_text = "Credenciales inválidas. Inténtalo de nuevo."
+            title = "Kanban Studio - Iniciar sesión"
+            subtitle = "Inicia sesión para ver tu tablero"
+            username_label = "Usuario"
+            password_label = "Contraseña"
+            username_placeholder = "usuario"
+            password_placeholder = "contraseña"
+            enter_text = "Entrar"
+            hint_text = 'MVP: usuario "usuario" / contraseña "contraseña"'
+        
         error_block = (
-            '<p class="error">Credenciales inválidas. Inténtalo de nuevo.</p>'
+            f'<p class="error">{error_text}</p>'
             if error
             else ""
         )
-        return HTMLResponse(content=LOGIN_PAGE_HTML.replace("__ERROR_BLOCK__", error_block))
+        
+        html = LOGIN_PAGE_HTML.replace("__ERROR_BLOCK__", error_block)
+        html = html.replace("Kanban Studio - Iniciar sesión", title)
+        html = html.replace("Inicia sesión para ver tu tablero", subtitle)
+        html = html.replace("Usuario", username_label)
+        html = html.replace("Contraseña", password_label)
+        html = html.replace('placeholder="usuario"', f'placeholder="{username_placeholder}"')
+        html = html.replace('placeholder="contraseña"', f'placeholder="{password_placeholder}"')
+        html = html.replace("Entrar", enter_text)
+        html = html.replace('MVP: usuario "usuario" / contraseña "contraseña"', hint_text)
+        
+        return HTMLResponse(content=html.replace('lang="es"', f'lang="{lang}"'))
 
     # Static files mount
     if static_dir.is_dir():
