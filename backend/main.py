@@ -2,7 +2,7 @@ import json
 import os
 import secrets
 from pathlib import Path
-from typing import Optional
+from typing import List, Optional
 
 from fastapi import (
     Cookie,
@@ -18,6 +18,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from ai_service import AiOutputError, apply_board_update, run_ai_chat
 from database import (
     DEFAULT_DB_PATH,
     card_belongs_to_board,
@@ -210,6 +211,11 @@ class ColumnRename(BaseModel):
     title: str
 
 
+class AiChatRequest(BaseModel):
+    question: str
+    history: List[ChatMessage] = []
+
+
 def json_dumps(data: dict) -> str:
     return json.dumps(data)
 
@@ -371,6 +377,46 @@ def create_app(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail=f"Unexpected error: {str(e)}",
             )
+
+    @app.post("/api/ai/chat")
+    async def ai_chat(payload: AiChatRequest, user=Depends(require_auth)):
+        """Chat with the AI about the board; applies structured board updates."""
+        board_id = get_or_create_board(conn, user["id"])
+        board_data = get_board_data(conn, board_id)
+        try:
+            output = await run_ai_chat(board_data, payload.question, payload.history)
+        except AiOutputError as e:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=f"AI response error: {str(e)}",
+            )
+        except OpenRouterError as e:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=f"OpenRouter error: {str(e)}",
+            )
+        except Exception as e:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Unexpected error: {str(e)}",
+            )
+
+        applied = {
+            "created": 0,
+            "updated": 0,
+            "moved": 0,
+            "deleted": 0,
+            "renamed": 0,
+            "skipped": 0,
+        }
+        if output.board_update is not None:
+            applied = apply_board_update(conn, board_id, output.board_update)
+
+        return {
+            "reply": output.reply,
+            "applied": applied,
+            "board": get_board_data(conn, board_id),
+        }
 
     # Login page (public)
     @app.get("/login", response_class=HTMLResponse)

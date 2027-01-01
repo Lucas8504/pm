@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import tempfile
 from fastapi.testclient import TestClient
 from main import create_app, json_dumps, AUTH_CREDENTIALS, SESSION_TOKEN
@@ -285,3 +286,138 @@ def test_board_persists_across_restart(tmp_path):
     board = second.get("/api/board", cookies=cookies).json()
     titles = [board["cards"][cid]["title"] for cid in board["columns"][0]["cardIds"]]
     assert titles == ["Persistente"]
+
+
+# --- AI Chat (Parte 9) ---
+
+
+class _FakeAiClient:
+    """Mock client that returns a fixed AI response."""
+
+    def __init__(self, content: str):
+        self.content = content
+        self.config = type("obj", (object,), {"model": "test-model"})()
+
+    async def chat_completion(self, messages, **kwargs):
+        resp = type("obj", (object,), {})()
+        choice = type("obj", (object,), {})()
+        choice.message = type("obj", (object,), {})()
+        choice.message.content = self.content
+        resp.choices = [choice]
+        return resp
+
+
+def test_ai_chat_requires_auth(tmp_path):
+    client = _make_client(tmp_path)
+    response = client.post("/api/ai/chat", json={"question": "Hola"})
+    assert response.status_code == 401
+
+
+def test_ai_chat_with_board_update_creates_card(tmp_path, monkeypatch):
+    client = _make_client(tmp_path)
+    cookies = _login(client)
+
+    board = client.get("/api/board", cookies=cookies).json()
+    column_id = board["columns"][0]["id"]
+
+    ai_payload = {
+        "reply": "Listo, cree la tarjeta.",
+        "board_update": {
+            "create_cards": [
+                {"column_id": column_id, "title": "De la IA", "details": "creada por IA"}
+            ]
+        },
+    }
+    fake = _FakeAiClient(json.dumps(ai_payload))
+
+    import ai_service
+    monkeypatch.setattr(ai_service, "get_openrouter_client", lambda: fake)
+
+    response = client.post(
+        "/api/ai/chat", json={"question": "Crea una tarjeta"}, cookies=cookies
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["reply"] == "Listo, cree la tarjeta."
+    assert data["applied"]["created"] == 1
+
+    board = client.get("/api/board", cookies=cookies).json()
+    titles = [card["title"] for card in board["cards"].values()]
+    assert "De la IA" in titles
+
+
+def test_ai_chat_without_update(tmp_path, monkeypatch):
+    client = _make_client(tmp_path)
+    cookies = _login(client)
+
+    ai_payload = {"reply": "Respuesta sin cambios al tablero"}
+    fake = _FakeAiClient(json.dumps(ai_payload))
+
+    import ai_service
+    monkeypatch.setattr(ai_service, "get_openrouter_client", lambda: fake)
+
+    response = client.post(
+        "/api/ai/chat", json={"question": "Solo charlar"}, cookies=cookies
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["reply"] == "Respuesta sin cambios al tablero"
+    assert data["applied"] == {
+        "created": 0,
+        "updated": 0,
+        "moved": 0,
+        "deleted": 0,
+        "renamed": 0,
+        "skipped": 0,
+    }
+
+    board = client.get("/api/board", cookies=cookies).json()
+    assert board["cards"] == {}
+
+
+def test_ai_chat_invalid_json_returns_502(tmp_path, monkeypatch):
+    client = _make_client(tmp_path)
+    cookies = _login(client)
+
+    fake = _FakeAiClient("no es json")
+    import ai_service
+    monkeypatch.setattr(ai_service, "get_openrouter_client", lambda: fake)
+
+    response = client.post(
+        "/api/ai/chat", json={"question": "Hola"}, cookies=cookies
+    )
+    assert response.status_code == 502
+
+
+def test_ai_chat_passes_board_and_history_to_ai(tmp_path, monkeypatch):
+    client = _make_client(tmp_path)
+    cookies = _login(client)
+
+    captured = {}
+
+    class FakeClient:
+        async def chat_completion(self, messages, **kwargs):
+            captured["messages"] = messages
+            resp = type("obj", (object,), {})()
+            choice = type("obj", (object,), {})()
+            choice.message = type("obj", (object,), {})()
+            choice.message.content = json.dumps(
+                {"reply": "OK", "board_update": null}
+            )
+            resp.choices = [choice]
+            return resp
+
+    import ai_service
+    monkeypatch.setattr(ai_service, "get_openrouter_client", lambda: FakeClient())
+
+    # Only one history message provided
+    client.post("/api/ai/chat", json={"question": "Test", "history": [{"role": "user", "content": "hola"}]}, cookies=cookies)
+
+    msgs = captured["messages"]
+    assert msgs[0].role == "system"
+    # history has 1 message + the final user message = 2 in msgs[1:-1]
+    assert [m.role for m in msgs[1:-1]] == ["user"]
+    last = msgs[-1]
+    assert last.role == "user"
+    assert "Test" in last.content
+    assert "columns" in last.content

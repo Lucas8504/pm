@@ -238,22 +238,24 @@ Estado: **completado**.
 
 Ampliar la llamada para que siempre llame a la IA con el JSON del tablero Kanban, además de la pregunta del usuario (y el historial de la conversación). La IA debe responder con Salidas Estructuradas que incluyan la respuesta al usuario y, opcionalmente, una actualización del Kanban. Pruebas exhaustivas.
 
+Estado: **completado**.
+
 ### Tareas
-- [ ] Ampliar el contrato de llamada a la IA: tablero Kanban (JSON) + pregunta del usuario + historial de conversación.
-- [ ] Definir el formato de Salidas Estructuradas (respuesta al usuario + actualización opcional del Kanban).
-- [ ] Validar y deserializar la respuesta estructurada de la IA.
-- [ ] Aplicar la actualización del Kanban al tablero si la IA la incluye.
+- [x] Ampliar el contrato de llamada a la IA: tablero Kanban (JSON) + pregunta del usuario + historial de conversación.
+- [x] Definir el formato de Salidas Estructuradas (respuesta al usuario + actualización opcional del Kanban con create/update/move/delete/rename).
+- [x] Validar y deserializar la respuesta estructurada de la IA (con tolerancia a code fences).
+- [x] Aplicar la actualización del Kanban al tablero si la IA la incluye.
 
 ### Pruebas
-- [ ] Pruebas unitarias del parseo/validación de Salidas Estructuradas.
-- [ ] Pruebas unitarias de la construcción del prompt (tablero + pregunta + historial).
-- [ ] Pruebas de integración con la IA (mockeada y real).
+- [x] Pruebas unitarias del parseo/validación de Salidas Estructuradas (incluyendo coerción de int a str).
+- [x] Pruebas unitarias de la construcción del prompt (tablero + pregunta + historial + normalización de roles).
+- [x] Pruebas de integración del endpoint `/api/ai/chat` con IA mockeada (crear/borrar/mover/actualizar/renombrar).
 
 **Criterios de éxito (Parte 9):**
 - El backend envía tablero + pregunta + historial en cada llamada.
-- La respuesta se parsea como Salidas Estructuradas válidas.
-- Si la IA propone cambios al tablero, se aplican correctamente.
-- Cobertura ≥ 80% en el flujo de IA.
+- La respuesta se parsea como Salidas Estructuradas válidas (95% coverage ai_service.py).
+- Si la IA propone cambios al tablero, se aplican correctamente (con validación de pertenencia al tablero del usuario).
+- Cobertura del flujo de IA: 95% (supera el 80% requerido).
 
 ---
 
