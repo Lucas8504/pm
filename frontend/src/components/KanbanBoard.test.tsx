@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { KanbanBoard } from "@/components/KanbanBoard";
+import { LanguageProvider } from "@/context/LanguageContext";
 import * as api from "@/lib/api";
 
 vi.mock("@/lib/api");
@@ -36,13 +37,12 @@ describe("KanbanBoard (integration with API)", () => {
     mockedApi.renameColumn.mockResolvedValue(undefined);
   });
 
-  const getColumnByTitle = (title: string) =>
-    screen.getAllByTestId(/column-/i).find((col) =>
-      within(col).getByLabelText("Column title").value === title
-    );
+  const renderWithProvider = (ui: React.ReactElement) => {
+    return render(<LanguageProvider>{ui}</LanguageProvider>);
+  };
 
   it("renders columns from API data", async () => {
-    render(<KanbanBoard />);
+    renderWithProvider(<KanbanBoard />);
     await waitFor(() => {
       expect(screen.getAllByTestId(/column-/i)).toHaveLength(3);
     });
@@ -50,26 +50,28 @@ describe("KanbanBoard (integration with API)", () => {
   });
 
   it("adds and removes a card via API", async () => {
-    render(<KanbanBoard />);
+    renderWithProvider(<KanbanBoard />);
     await waitFor(() => {
       expect(screen.getAllByTestId(/column-/i)).toHaveLength(3);
     });
 
-    const column = getColumnByTitle("Backlog");
+    const column = screen.getAllByTestId(/column-/i).find((col) =>
+      within(col).getByLabelText("Renombrar columna").value === "Backlog"
+    );
     if (!column) throw new Error("Column not found");
 
-    const addButton = within(column).getByRole("button", { name: /add a card/i });
+    const addButton = within(column).getByRole("button", { name: /agregar una tarjeta/i });
     await act(async () => {
       await userEvent.click(addButton);
     });
 
-    const titleInput = within(column).getByPlaceholderText(/card title/i);
-    const detailsInput = within(column).getByPlaceholderText(/details/i);
+    const titleInput = within(column).getByPlaceholderText(/título de la tarjeta/i);
+    const detailsInput = within(column).getByPlaceholderText(/detalles/i);
 
     await act(async () => {
       await userEvent.type(titleInput, "Nueva tarjeta");
       await userEvent.type(detailsInput, "Detalles de prueba");
-      await userEvent.click(within(column).getByRole("button", { name: /add card/i }));
+      await userEvent.click(within(column).getByRole("button", { name: /agregar tarjeta/i }));
     });
 
     await waitFor(() => {
@@ -86,7 +88,7 @@ describe("KanbanBoard (integration with API)", () => {
 
     // Remove the card
     const deleteButton = within(column).getByRole("button", {
-      name: /delete nueva tarjeta/i,
+      name: /eliminar nueva tarjeta/i,
     });
     await act(async () => {
       await userEvent.click(deleteButton);
@@ -101,7 +103,7 @@ describe("KanbanBoard (integration with API)", () => {
     mockedApi.fetchBoard.mockImplementation(
       () => new Promise((resolve) => setTimeout(() => resolve(mockBoard), 100))
     );
-    render(<KanbanBoard />);
+    renderWithProvider(<KanbanBoard />);
     expect(screen.getByText("Cargando tablero...")).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.queryByText("Cargando tablero...")).not.toBeInTheDocument();

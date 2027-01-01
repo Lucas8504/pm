@@ -17,8 +17,10 @@ import { AiChatWidget } from "@/components/AiChatWidget";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { checkSession, createCard, deleteCard, moveCard, renameColumn, aiChat, type AiChatResponse } from "@/lib/api";
 import { type BoardData, type Card, createId } from "@/lib/kanban";
+import { useTranslation } from "@/context/LanguageContext";
 
 export function KanbanBoard() {
+  const t = useTranslation();
   const [board, setBoard] = useState<BoardData | null>(null);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -124,7 +126,7 @@ export function KanbanBoard() {
   const handleAddCard = async (columnId: string, title: string, details: string) => {
     if (!board) return;
     try {
-      const card = await createCard(columnId, title, details || "No details yet.");
+      const card = await createCard(columnId, title, details || t.noDetails);
       setBoard((prev) => ({
         ...prev!,
         cards: {
@@ -163,7 +165,7 @@ export function KanbanBoard() {
   if (isLoading) {
     return (
       <div className="flex h-screen items-center justify-center">
-        <p className="text-lg text-gray-600">Cargando tablero...</p>
+        <p className="text-lg text-gray-600">{t.loading}</p>
       </div>
     );
   }
@@ -182,22 +184,21 @@ export function KanbanBoard() {
           <div className="flex flex-wrap items-start justify-between gap-6">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.35em] text-[var(--gray-text)]">
-                Single Board Kanban
+                {t.appTitle}
               </p>
               <h1 className="mt-3 font-display text-4xl font-semibold text-[var(--navy-dark)]">
                 Kanban Studio
               </h1>
               <p className="mt-3 max-w-xl text-sm leading-6 text-[var(--gray-text)]">
-                Keep momentum visible. Rename columns, drag cards between stages,
-                and capture quick notes without getting buried in settings.
+                {t.subtitle}
               </p>
             </div>
             <div className="rounded-2xl border border-[var(--stroke)] bg-[var(--surface)] px-5 py-4">
               <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[var(--gray-text)]">
-                Focus
+                {t.focus}
               </p>
               <p className="mt-2 text-lg font-semibold text-[var(--primary-blue)]">
-                One board. Five columns. Zero clutter.
+                {t.oneBoard}
               </p>
             </div>
           </div>
