@@ -4,18 +4,25 @@ import os
 import httpx
 from typing import Optional, List
 from pydantic import BaseModel, Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-class OpenRouterConfig(BaseModel):
+class OpenRouterConfig(BaseSettings):
     api_key: str = Field(default="", alias="OPENROUTER_API_KEY")
     base_url: str = "https://openrouter.ai/api/v1"
-    model: str = "openai/gpt-oss-120b:free"
+    # Modelos gratuitos que suelen funcionar (ver https://openrouter.ai/models filtrando por "Free"):
+    # - nvidia/nemotron-3-ultra:free
+    # - nvidia/nemotron-3-8b:free  
+    # - particle-ai/particle-1:free
+    # - grhino/grhino-7b:free
+    model: str = Field(default="nvidia/nemotron-3-ultra:free", alias="OPENROUTER_MODEL")
     timeout: float = 30.0
 
-    class Config:
-        env_file = ".env"
-        env_file_encoding = "utf-8"
-        extra = "allow"
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="allow",
+    )
 
 
 class ChatMessage(BaseModel):
