@@ -9,6 +9,37 @@ type ApiResponse<T> = {
   error?: string;
 };
 
+export type ChatMessage = { role: "user" | "assistant"; content: string };
+
+export type AiChatResponse = {
+  reply: string;
+  applied: {
+    created: number;
+    updated: number;
+    moved: number;
+    deleted: number;
+    renamed: number;
+    skipped: number;
+  };
+  board: BoardData;
+};
+
+export async function aiChat(payload: {
+  question: string;
+  history: Array<{ role: "user" | "assistant"; content: string }>;
+}): Promise<AiChatResponse> {
+  const response = await fetch(`${API_BASE}/ai/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.detail || `AI chat failed: ${response.status}`);
+  }
+  return response.json();
+}
+
 export async function fetchBoard(): Promise<BoardData> {
   const response = await fetch(`${API_BASE}/board`);
   if (!response.ok) {

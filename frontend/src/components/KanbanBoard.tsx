@@ -13,13 +13,18 @@ import {
 } from "@dnd-kit/core";
 import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
-import { checkSession, createCard, deleteCard, moveCard, renameColumn } from "@/lib/api";
+import { AiChatWidget } from "@/components/AiChatWidget";
+import { checkSession, createCard, deleteCard, moveCard, renameColumn, aiChat, type AiChatResponse } from "@/lib/api";
 import { type BoardData, type Card, createId } from "@/lib/kanban";
 
 export function KanbanBoard() {
   const [board, setBoard] = useState<BoardData | null>(null);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+
+  const handleAiChatResponse = (response: AiChatResponse) => {
+    setBoard(response.board);
+  };
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -228,6 +233,8 @@ export function KanbanBoard() {
             ) : null}
           </DragOverlay>
         </DndContext>
+
+        <AiChatWidget onBoardUpdate={setBoard} />
       </main>
     </div>
   );

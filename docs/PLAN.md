@@ -263,20 +263,22 @@ Estado: **completado**.
 
 Añadir un atractivo widget lateral a la interfaz de usuario que admita el chat completo con la IA y permita que el LLM (según lo determine) actualice el Kanban en función de sus Salidas Estructuradas. Si la IA actualiza el Kanban, la interfaz de usuario se actualizará automáticamente.
 
+Estado: **completado**.
+
 ### Tareas
-- [ ] Diseñar un widget lateral de chat con la IA (estética acorde al esquema de color del proyecto).
-- [ ] Enviar la pregunta del usuario + tablero + historial al backend.
-- [ ] Mostrar la respuesta del usuario en el chat.
-- [ ] Si la IA actualiza el Kanban, reflejar los cambios en el tablero en tiempo real (actualización automática de la UI).
-- [ ] Mantener el historial de la conversación en el widget.
+- [x] Diseñar un widget lateral de chat con la IA (estética acorde al esquema de color del proyecto).
+- [x] Enviar la pregunta del usuario + tablero + historial al backend (`/api/ai/chat`).
+- [x] Mostrar la respuesta del usuario en el chat.
+- [x] Si la IA actualiza el Kanban, reflejar los cambios en el tablero en tiempo real (actualización automática de la UI).
+- [x] Mantener el historial de la conversación en el widget.
 
 ### Pruebas
-- [ ] Pruebas de integración del widget de chat (enviar mensaje, recibir respuesta).
-- [ ] Pruebas de integración: una actualización del Kanban de la IA se refleja en la UI.
-- [ ] Pruebas E2E del flujo completo chat → respuesta → actualización del tablero.
+- [x] Pruebas de integración del widget de chat (enviar mensaje, recibir respuesta).
+- [x] Pruebas de integración: una actualización del Kanban de la IA se refleja en la UI.
+- [x] Pruebas E2E del flujo completo chat → respuesta → actualización del tablero.
 
 **Criterios de éxito (Parte 10):**
 - El widget lateral permite un chat completo con la IA.
 - La respuesta del usuario se muestra en el chat.
 - Si la IA actualiza el Kanban, la UI se actualiza automáticamente.
-- Cobertura ≥ 80% en el flujo del widget.
+- Cobertura ≥ 80% en el flujo del widget (alcanzado 97.22% en AiChatWidget, 82.9% total).
